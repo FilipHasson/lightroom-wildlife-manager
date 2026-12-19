@@ -11,7 +11,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { graphicsCards, workerGpu } from "./core/gpu.ts";
+import { graphicsCards, workerEnv, workerGpu } from "./core/gpu.ts";
 import type { GpuKind } from "./core/gpu.ts";
 import { workerCommand } from "./core/suggest.ts";
 
@@ -42,7 +42,7 @@ function main(): void {
   console.log("The first run downloads the photos (14 MB), and PyTorch and the models (a few GB) if suggestions haven't run on this computer yet.\n");
 
   const [cmd, args] = workerCommand("bird-bench");
-  const child = spawn(cmd, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+  const child = spawn(cmd, args, { stdio: ["ignore", "pipe", "pipe"], env: workerEnv(gpu), windowsHide: true });
   let out = "";
   const errLines: string[] = [];
   child.stdout.setEncoding("utf8").on("data", (c: string) => (out += c));

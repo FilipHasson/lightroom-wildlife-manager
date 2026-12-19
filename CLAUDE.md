@@ -113,6 +113,10 @@ Easy Exif theme.
   to Python or the models to Node without a new reason.
 - **Every `uv run` of the worker passes `--extra nvidia`, `amd` or `cpu`**
   (`workerCommand()` in `src/core/suggest.ts`, picked by `src/core/gpu.ts`).
+  The `apple` choice (Apple silicon) uses the `cpu` extra, since PyPI's PyTorch
+  for Macs has Metal (MPS) built in; the worker picks MPS by itself, and the
+  CPU choice keeps it off with `LWM_DEVICE=cpu` (`workerEnv()`, passed to every
+  worker spawn). MPS has no GPU JPEG decoder either, so it uses `cpu_decoder`.
   Run once without it and uv swaps the GPU build of PyTorch for PyPI's CPU one,
   a multi-GB reinstall. AMD's build has no nvJPEG, so the worker decodes JPEGs
   on the CPU there (`cpu_decoder`). With no usable GPU the worker runs on the

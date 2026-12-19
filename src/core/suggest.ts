@@ -7,7 +7,7 @@ import { listFolders, listPhotos } from "./catalog.ts";
 import { burstJoins, getFlags, getLabels, getSuggestions, holdsNoWildlife, regionSpecies, speciesNames, saveRegion, setBurstGuess, setDetection } from "./labels.ts";
 import { fetchSpecies } from "./inat.ts";
 import type { Guess, NotBird, RegionSpecies } from "./labels.ts";
-import { workerGpu } from "./gpu.ts";
+import { workerEnv, workerExtra, workerGpu } from "./gpu.ts";
 import { canDecode, decodedFor, previewSource } from "./previews.ts";
 
 /**
@@ -119,7 +119,7 @@ export function uvCommand(): string {
 
 /** `uv run` for one of the worker's scripts, with the PyTorch build for this computer's graphics card. */
 export function workerCommand(script: "bird-worker" | "bird-render" | "bird-bench"): [string, string[]] {
-  return [uvCommand(), ["run", "--project", WORKER_DIR, "--extra", workerGpu(), script]];
+  return [uvCommand(), ["run", "--project", WORKER_DIR, "--extra", workerExtra(workerGpu()), script]];
 }
 
 /** A label for a non-bird known only by its group: "insect" → "Insect". */
@@ -354,7 +354,7 @@ async function runQueue(options: StartOptions): Promise<void> {
   let current = -1;
 
   const startWorker = (): ChildProcess => {
-    const p = spawn(cmd, args, { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    const p = spawn(cmd, args, { stdio: ["pipe", "pipe", "pipe"], env: workerEnv(), windowsHide: true });
     child = p;
     state = { ...state, stage: "start", message: "Starting the GPU worker", done: 0, total: 0, unit: "", rate: 0 };
     p.on("error", (err) => {

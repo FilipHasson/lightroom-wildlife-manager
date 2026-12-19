@@ -50,7 +50,7 @@ fetch("/api/keyword-roots")
     fillKw(d);
   });
 // Graphics card for suggestions.
-const GPU_NAMES = { nvidia: "NVIDIA", amd: "AMD", cpu: "the CPU" };
+const GPU_NAMES = { nvidia: "NVIDIA", amd: "AMD", apple: "Apple\u2019s GPU", cpu: "the CPU" };
 let gpuCards = [];
 let gpuDetected = "nvidia";
 const fillGpu = (setting, using) => {

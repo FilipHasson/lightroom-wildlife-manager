@@ -6,6 +6,7 @@
 import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { getPhoto } from "./catalog.ts";
+import { workerEnv } from "./gpu.ts";
 import { folderRegion, speciesNames } from "./labels.ts";
 import type { Guess, NotBird } from "./labels.ts";
 import { canDecode, decodedFor, previewSource } from "./previews.ts";
@@ -49,7 +50,7 @@ export function stopIdentify(): void {
 function worker(command?: [string, string[]]): ChildProcess {
   if (proc) return proc;
   const [cmd, args] = command ?? workerCommand("bird-worker");
-  const p = spawn(cmd, args, { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+  const p = spawn(cmd, args, { stdio: ["pipe", "pipe", "pipe"], env: workerEnv(), windowsHide: true });
   proc = p;
   identifyState.message = "Loading the models (the first area takes about half a minute)";
   let buffer = "";
