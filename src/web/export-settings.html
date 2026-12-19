@@ -50,8 +50,8 @@
       </form>
       <form class="panel settings-form" id="gpu-form">
         <h1 id="gpu">Graphics card</h1>
-        <p class="dim">Suggestions run on an NVIDIA card, or on Windows 11 an AMD Radeon RX 7700 or newer. Without one they run on the CPU, about 10 to 20 times slower. Automatic picks from the card this computer has. The first scan after a change downloads the software for it: 2 to 3 GB for a graphics card, about 200 MB for the CPU.</p>
-        <label class="settings-row"><span>Use</span><span class="settings-inline"><select id="gpu-choice"><option value="auto">Automatic</option><option value="nvidia">NVIDIA</option><option value="amd">AMD</option><option value="cpu">CPU</option></select></span></label>
+        <p class="dim">Suggestions run on an NVIDIA card, on Windows 11 an AMD Radeon RX 7700 or newer, or on a Mac with Apple silicon its own GPU. Without one they run on the CPU, about 3 to 20 times slower. Automatic picks from the card this computer has. The first scan after a change downloads the software for it: 2 to 3 GB for an NVIDIA or AMD card, about 200 MB for the CPU or a Mac.</p>
+        <label class="settings-row"><span>Use</span><span class="settings-inline"><select id="gpu-choice"><option value="auto">Automatic</option><option value="nvidia">NVIDIA</option><option value="amd">AMD</option><option value="apple">Apple (Mac)</option><option value="cpu">CPU</option></select></span></label>
         <p class="dim settings-help" id="gpu-found"></p>
         <div class="settings-buttons">
           <button type="submit" class="btn btn-primary">Save</button>

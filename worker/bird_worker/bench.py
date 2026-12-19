@@ -79,7 +79,7 @@ def make_job(folder: Path) -> dict:
 def run_on(job: dict, force_cpu: bool) -> dict:
     import torch
 
-    where = "CPU" if force_cpu or not torch.cuda.is_available() else "GPU"
+    where = "CPU" if force_cpu or not gpu_available() else "GPU"
     marks: dict[str, float] = {}
     last = [0.0]
     species_frames = [0]
@@ -103,10 +103,11 @@ def run_on(job: dict, force_cpu: bool) -> dict:
     loaded = time.perf_counter()
     worker.run(models, job)
     ended = time.perf_counter()
-    on_gpu = models["device"].type == "cuda"
+    kind = models["device"].type
+    on_gpu = kind != "cpu"
     result = {
         "device": "gpu" if on_gpu else "cpu",
-        "name": torch.cuda.get_device_name(0) if on_gpu else platform.processor() or "CPU",
+        "name": torch.cuda.get_device_name(0) if kind == "cuda" else f"{chip()} GPU" if kind == "mps" else chip(),
         "load": round(loaded - started, 1),
         "photos": len(job["photos"]),
         "detect": round(marks["species"] - marks["detect"], 1),
@@ -118,7 +119,30 @@ def run_on(job: dict, force_cpu: bool) -> dict:
     del models
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
+    if kind == "mps":
+        torch.mps.empty_cache()
     return result
+
+
+def gpu_available() -> bool:
+    """A GPU the worker would use: NVIDIA's or AMD's, or Apple's unless the CPU was chosen."""
+    import torch
+
+    if torch.cuda.is_available():
+        return True
+    return torch.backends.mps.is_available() and os.environ.get("LWM_DEVICE") != "cpu"
+
+
+def chip() -> str:
+    """The processor's name: platform.processor() is only "arm" on a Mac."""
+    if sys.platform == "darwin":
+        import subprocess
+
+        try:
+            return subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True, check=True).stdout.strip() or "CPU"
+        except (OSError, subprocess.CalledProcessError):
+            pass
+    return platform.processor() or "CPU"
 
 
 def main() -> None:
@@ -130,11 +154,11 @@ def main() -> None:
             "photos": len(job["photos"]),
             "bursts": len(job["bursts"]),
             "torch": torch.__version__,
-            "build": f"ROCm {torch.version.hip}" if torch.version.hip else f"CUDA {torch.version.cuda}" if torch.version.cuda else "CPU",
+            "build": f"ROCm {torch.version.hip}" if torch.version.hip else f"CUDA {torch.version.cuda}" if torch.version.cuda else "Metal" if gpu_available() else "CPU",
             "threads": torch.get_num_threads(),
         }
         runs = []
-        if torch.cuda.is_available():
+        if gpu_available():
             print("On the GPU:", file=sys.stderr, flush=True)
             runs.append(run_on(job, force_cpu=False))
         print("On the CPU:", file=sys.stderr, flush=True)

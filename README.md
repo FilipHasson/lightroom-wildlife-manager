@@ -6,10 +6,10 @@ labels back to Lightroom as keywords, sort photos into species folders, and
 find what isn't on your iNaturalist yet.
 
 > [!IMPORTANT]
-> **Suggestions are fast on an NVIDIA GPU, or on Windows 11 a recent AMD
-> Radeon.** Anything else, a Mac included, runs them on the CPU, about 10 to
-> 20 times slower: roughly 18 minutes per 1,000 photos on a fast desktop
-> processor. Everything else works the same on any computer.
+> **Suggestions are fast on an NVIDIA GPU, on Windows 11 a recent AMD
+> Radeon, or on a Mac with Apple silicon.** Anything else runs them on the
+> CPU, about 10 to 20 times slower: roughly 18 minutes per 1,000 photos on a
+> fast desktop processor. Everything else works the same on any computer.
 
 ![The Catalog page](docs/images/01-catalog.png)
 
@@ -36,28 +36,33 @@ written to the catalog without Lightroom closed and a backup taken first.
   catalog version it was tested with (1504001, Lightroom Classic 14). Other
   versions can still be browsed and labelled.
 - **For suggestions:** [uv](https://docs.astral.sh/uv/)
-  (`winget install astral-sh.uv`) and about 10 GB of disk for the models and
+  (`winget install astral-sh.uv`, or `brew install uv` on a Mac) and about 10 GB of disk for the models and
   Python packages. Then, for speed, an NVIDIA GPU with CUDA, or on Windows 11
   an AMD Radeon RX 7700 or newer (7800 XT, 7900 XTX, 9060 XT, 9070, 9070 XT,
-  PRO W7800/W7900, AI PRO R9700) with AMD's driver 26.2.2 or newer. Without
-  one, suggestions run on the CPU. The app picks by itself; Settings →
-  Graphics card to choose.
+  PRO W7800/W7900, AI PRO R9700) with AMD's driver 26.2.2 or newer, or a Mac
+  with Apple silicon (M1 or later), which uses its own GPU. Without one,
+  suggestions run on the CPU. The app picks by itself; Settings →
+  Graphics card to choose. **Intel Macs** can't run suggestions or export
+  photos: PyTorch isn't made for them any more. Everything else works there.
 
 **Tested on** Windows 11 with an NVIDIA GeForce RTX 3080 (10 GB), an Intel
-Core i9-12900K and 32 GB of RAM, on the GPU and on the CPU. macOS, Linux, AMD
-GPUs and smaller GPUs haven't been tried: AMD support is built from AMD's
-instructions, untested.
+Core i9-12900K and 32 GB of RAM, on the GPU and on the CPU, and on macOS 27
+with an Apple M6 (16 GB), on its GPU and CPU. Linux, AMD GPUs and smaller
+GPUs haven't been tried: AMD support is built from AMD's instructions,
+untested.
 
 **How fast is it on yours?** `npm run benchmark` times a scan of the same 50
 photos on your GPU and CPU (it downloads them the first time, 14 MB) and
 prints a table, then a link that fills in an issue with it. Please share
-yours, above all from an AMD card, a Mac or Linux; everyone's are
+yours, above all from an AMD card or Linux; everyone's are
 [here](https://github.com/FilipHasson/lightroom-wildlife-manager/issues?q=label%3Abenchmark).
 
 | Computer | Whole scan, 50 photos | 1,000 photos |
 | --- | --- | --- |
 | RTX 3080 | 4.2 s | about 1.4 min |
 | i9-12900K (CPU) | 54 s | about 18 min |
+| Apple M6 (GPU) | 14 s | about 4.7 min |
+| Apple M6 (CPU) | 39 s | about 13 min |
 
 **Disclaimer.** This was built for one photographer's catalog and is shared
 as it is, with no warranty. It writes to your Lightroom catalog and moves your
@@ -84,7 +89,8 @@ just `npm start`.
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run benchmark` | Times a scan of 50 sample photos on your GPU and CPU, for comparing computers |
 
-Settings and labels are kept in `%APPDATA%\lightroom-wildlife-manager`.
+Settings and labels are kept in `%APPDATA%\lightroom-wildlife-manager`
+(`~/Library/Application Support/lightroom-wildlife-manager` on a Mac).
 
 ## Licence
 

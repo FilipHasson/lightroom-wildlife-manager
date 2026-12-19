@@ -45,7 +45,9 @@ test("EXIF dates", () => {
 
 test("settings are checked: a full path outside the photo library, a sane size, {species} in the name", () => {
   assert.throws(() => saveExportSettings({ dir: "relative/folder" }), /full path/);
-  assert.throws(() => saveExportSettings({ dir: "A:/DSLR Photos/exports" }, ["A:/DSLR Photos/"]), /inside your photo library/);
+  // A drive letter is only a full path on Windows.
+  const library = process.platform === "win32" ? "A:/DSLR Photos" : "/Volumes/DSLR Photos";
+  assert.throws(() => saveExportSettings({ dir: `${library}/exports` }, [`${library}/`]), /inside your photo library/);
   assert.throws(() => saveExportSettings({ dir, longEdge: 10 }), /long edge/);
   assert.throws(() => saveExportSettings({ dir, pattern: "{date}" }), /\{species\}/);
   const s = saveExportSettings({ dir, longEdge: 3840, quality: 85, pattern: "{species} {date}" });

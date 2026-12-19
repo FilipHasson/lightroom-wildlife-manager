@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadSettings } from "../src/core/config.ts";
-import { gpuSetting, pickGpu, saveGpuSetting, supportedAmd, windows11 } from "../src/core/gpu.ts";
+import { gpuSetting, pickGpu, saveGpuSetting, supportedAmd, windows11, workerEnv, workerExtra, workerUnsupported } from "../src/core/gpu.ts";
 import { workerCommand } from "../src/core/suggest.ts";
 
 const WIN11 = "10.0.26100";
@@ -29,7 +29,7 @@ test("pickGpu: the CPU build with no card it can use", () => {
   assert.equal(pickGpu([], "win32", WIN11), "cpu");
   assert.equal(pickGpu(["Intel(R) UHD Graphics 770"], "win32", WIN11), "cpu");
   assert.equal(pickGpu(["AMD Radeon(TM) Graphics"], "win32", WIN11), "cpu");
-  assert.equal(pickGpu([], "darwin", "24.0.0"), "cpu");
+  assert.equal(pickGpu([], "darwin", "24.0.0", "x64"), "cpu", "an Intel Mac");
 });
 
 test("supportedAmd: the cards in AMD's list for PyTorch on Windows", () => {
@@ -39,6 +39,26 @@ test("supportedAmd: the cards in AMD's list for PyTorch on Windows", () => {
   for (const name of ["AMD Radeon RX 7600", "AMD Radeon RX 6900 XT", "AMD Radeon RX 580", "AMD Radeon(TM) 780M Graphics"]) {
     assert.ok(!supportedAmd(name), name);
   }
+});
+
+test("pickGpu: Apple's GPU on an Apple Silicon Mac, from the same build as the CPU", () => {
+  assert.equal(pickGpu(["Apple M4 GPU"], "darwin", "24.0.0", "arm64"), "apple");
+  assert.equal(pickGpu([], "darwin", "24.0.0", "arm64"), "apple");
+  assert.equal(workerExtra("apple"), "cpu");
+  assert.equal(workerExtra("nvidia"), "nvidia");
+});
+
+test("workerEnv: only the CPU choice tells the worker to keep off Apple's GPU", () => {
+  assert.equal(workerEnv("cpu").LWM_DEVICE, "cpu");
+  assert.equal(workerEnv("apple").LWM_DEVICE, undefined);
+  assert.equal(workerEnv("nvidia").LWM_DEVICE, undefined);
+});
+
+test("workerUnsupported: only an Intel Mac, which PyTorch no longer supports", () => {
+  assert.match(workerUnsupported("darwin", "x64") ?? "", /Apple silicon/);
+  assert.equal(workerUnsupported("darwin", "arm64"), null);
+  assert.equal(workerUnsupported("win32", "x64"), null);
+  assert.equal(workerUnsupported("linux", "x64"), null);
 });
 
 test("windows11: build 22000 and up", () => {
@@ -67,6 +87,8 @@ test("every worker start passes the chosen build, so uv never swaps it out", () 
     }
     saveGpuSetting("cpu");
     assert.ok(workerCommand("bird-worker")[1].includes("cpu"));
+    saveGpuSetting("apple");
+    assert.deepEqual(workerCommand("bird-worker")[1].slice(-3), ["--extra", "cpu", "bird-worker"]);
   } finally {
     saveGpuSetting("auto");
   }

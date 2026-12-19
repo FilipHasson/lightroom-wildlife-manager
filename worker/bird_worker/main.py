@@ -25,6 +25,7 @@ from __future__ import annotations
 import contextlib
 import json
 import math
+import os
 import re
 import sys
 import time
@@ -204,16 +205,27 @@ def load_models(job: dict, force_cpu: bool = False) -> dict:
 
     # AMD's build (ROCm) answers to "cuda" too, so the same code runs on both.
     amd = torch.version.hip is not None
-    gpu = torch.cuda.is_available() and not force_cpu
-    device = torch.device("cuda" if gpu else "cpu")
-    if gpu:
+    # LWM_DEVICE=cpu: the app's CPU setting, on a Mac where the same PyTorch build also has Apple's GPU.
+    benchmark = force_cpu
+    force_cpu = force_cpu or os.environ.get("LWM_DEVICE") == "cpu"
+    cuda = torch.cuda.is_available() and not force_cpu
+    # Apple's GPU (Metal), in PyPI's PyTorch for Macs: the app's "apple" build.
+    mps = not cuda and not force_cpu and torch.backends.mps.is_available()
+    gpu = cuda or mps
+    device = torch.device("cuda" if cuda else "mps" if mps else "cpu")
+    if cuda:
         print(f"Using {torch.cuda.get_device_name(0)} ({'ROCm ' + torch.version.hip if amd else 'CUDA ' + str(torch.version.cuda)})", file=sys.stderr)
-    elif not force_cpu:
-        # No usable GPU (none, an unsupported one, or a missing driver): slow, but it works.
-        emit("stage", stage="start", message="No supported graphics card: using the CPU, which is about 10 to 20 times slower")
-    if gpu and amd:
-        # Decoding JPEGs on the GPU uses NVIDIA's nvJPEG, which AMD's build doesn't
-        # have: decode on the CPU (the reading threads keep it fed) and move them over.
+    elif mps:
+        print("Using Apple's GPU (Metal)", file=sys.stderr)
+    elif not benchmark:
+        # No usable GPU (none, an unsupported one, a missing driver) or the CPU
+        # chosen in Settings: slow, so the scan says so. Not for the benchmark,
+        # which times the CPU on purpose.
+        emit("stage", stage="start", message="Using the CPU, which is about 10 to 20 times slower than a supported graphics card")
+    if (cuda and amd) or mps:
+        # Decoding JPEGs on the GPU uses NVIDIA's nvJPEG, which AMD's build and
+        # Apple's GPU don't have: decode on the CPU (the reading threads keep it
+        # fed) and move them over.
         decode_jpeg = cpu_decoder(decode_jpeg)
     # Off on purpose: with it on, cuDNN spent 18 s tuning before the first batch
     # and the run was no faster afterwards (32 photos/s either way on a 3080).
