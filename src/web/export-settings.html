@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Settings · Lightroom Wildlife Manager</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script src="/theme-toggle.js"></script>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/export-settings.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24" />Lightroom Wildlife Manager</a>
+      <div class="topbar-right">
+        <nav class="top-tabs" aria-label="Pages">
+          <a class="top-link" href="/">Catalog</a>
+          <a class="top-link" href="/inat" aria-current="page">iNaturalist</a>
+        </nav>
+      </div>
+    </header>
+    <main class="settings-main">
+      <form class="panel settings-form" id="form">
+        <h1>Export settings</h1>
+        <p class="dim">How the crop window saves photos for iNaturalist. Exports are new JPEGs; your raw files are never changed, and a file that's there already is never replaced: a name in use gets -1, -2 and so on.</p>
+        <label class="settings-row"><span>Folder</span><input type="text" id="dir" spellcheck="false" autocomplete="off" required /></label>
+        <label class="settings-row"><span>Long edge</span><span class="settings-inline"><input type="number" id="longEdge" min="256" max="20000" step="1" required /> px <span class="dim">3840 is 4K; smaller photos aren't enlarged</span></span></label>
+        <label class="settings-row"><span>JPEG quality</span><span class="settings-inline"><input type="number" id="quality" min="1" max="100" step="1" required /> <span class="dim">1 to 100</span></span></label>
+        <label class="settings-row"><span>File name</span><input type="text" id="pattern" spellcheck="false" autocomplete="off" required /></label>
+        <p class="dim settings-help">{species} the species · {date} 2025-08-24 · {time} 18-09-30 · {original} the raw's name, like DSC09021. Example: <strong id="example"></strong></p>
+        <label class="check"><input type="checkbox" id="keepDate" /> Keep the date and time it was taken (iNaturalist uses it as the observation's date)</label>
+        <label class="check"><input type="checkbox" id="keepGps" /> Keep the location, when the photo has one (iNaturalist uses it as where)</label>
+        <label class="check"><input type="checkbox" id="photoId" /> Put an LWM ID in the notes, so an observation leads back to the exact photo (everyone can see an observation's notes)</label>
+        <label class="check"><input type="checkbox" id="closeAfter" /> Close the crop window when I click Export</label>
+        <div class="settings-buttons">
+          <button type="button" class="btn" id="defaults">Back to defaults</button>
+          <a class="btn" href="/inat">Back</a>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+      <form class="panel settings-form" id="kw-form">
+        <h1 id="keywords">Keywords in Lightroom</h1>
+        <p class="dim">Where <strong>Write to Lightroom</strong> on the Catalog page puts keywords. Species go under the first, sorted into Birds, Mammals, Bugs and so on, and any keyword missing there is created. Places are only ever keywords already under the second; leave it empty for none. Write a path from the top with › or &gt; between names, like <strong>Wildlife</strong> or <strong>Subjects &gt; Animals</strong>.</p>
+        <label class="settings-row"><span>Species under</span><input type="text" id="kw-animals" spellcheck="false" autocomplete="off" required /></label>
+        <label class="settings-row"><span>Places under</span><input type="text" id="kw-places" spellcheck="false" autocomplete="off" /></label>
+        <div class="settings-buttons">
+          <button type="button" class="btn" id="kw-defaults">Back to defaults</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </main>
+  </body>
+</html>

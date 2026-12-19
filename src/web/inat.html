@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iNaturalist · Lightroom Wildlife Manager</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script src="/theme-toggle.js"></script>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/inat.js"></script>
+  </head>
+  <body class="gaps-page">
+    <header class="topbar">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24" />Lightroom Wildlife Manager</a>
+      <div class="topbar-right">
+        <nav class="top-tabs" aria-label="Pages">
+          <a class="top-link" href="/">Catalog</a>
+          <a class="top-link" href="/inat" aria-current="page">iNaturalist</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="gaps">
+      <section class="panel gaps-panel is-loading" id="gaps-panel">
+        <div class="gaps-head">
+          <div class="gaps-title">
+            <h1 id="gaps-heading">Not on your iNaturalist yet</h1>
+            <div class="segmented" role="tablist" aria-label="Count by">
+              <button type="button" role="tab" id="mode-species" title="Each species: is it on your iNaturalist at all?">Species</button>
+              <button type="button" role="tab" id="mode-sightings" title="Each species on each day you photographed it: is it on your iNaturalist that day?">Sightings</button>
+              <button type="button" role="tab" id="mode-corrections" title="Observations whose identification on iNaturalist now differs from your label">Corrections</button>
+            </div>
+          </div>
+          <p class="gaps-summary" id="summary" aria-busy="true"></p>
+        </div>
+
+        <form class="gaps-account" id="account">
+          <label for="inat-user">iNaturalist username</label>
+          <input type="text" id="inat-user" placeholder="username" spellcheck="false" autocomplete="off" />
+          <button type="submit" class="btn" id="inat-fetch">Sync my observations</button>
+          <span class="gaps-status" id="inat-status"><span class="sk-line sk-inline"></span></span>
+        </form>
+
+        <div class="gaps-controls" id="gaps-controls">
+          <input type="search" id="gaps-search" placeholder="Search species or folders" spellcheck="false" autocomplete="off" />
+          <select id="gaps-group" aria-label="Kind of animal"><option value="">All animals</option></select>
+          <select id="gaps-sort" aria-label="Sort" title="Order of the cards"></select>
+          <label class="check"><input type="checkbox" id="gaps-scan" /> Include species only a scan has named</label>
+          <label class="check"><input type="checkbox" id="gaps-done" /> <span id="gaps-done-text">Show species already on iNaturalist</span></label>
+          <label class="check"><input type="checkbox" id="gaps-exported" /> <span id="gaps-exported-text">Show species already exported</span></label>
+        </div>
+
+        <div class="gaps-grid" id="grid" aria-busy="true">
+        </div>
+      </section>
+    </main>
+    <dialog class="crop-window" id="crop-window" aria-labelledby="cw-title">
+      <div class="cw-layout">
+        <section class="cw-main">
+          <div class="cw-stage" id="cw-stage">
+            <canvas id="cw-canvas" hidden></canvas>
+            <div class="cw-crop" id="cw-crop" hidden>
+              <div class="cw-grid" id="cw-grid"></div>
+              <span class="cw-handle" data-h="nw"></span><span class="cw-handle" data-h="n"></span><span class="cw-handle" data-h="ne"></span><span class="cw-handle" data-h="e"></span><span class="cw-handle" data-h="se"></span><span class="cw-handle" data-h="s"></span><span class="cw-handle" data-h="sw"></span><span class="cw-handle" data-h="w"></span>
+            </div>
+            <span class="cw-readout" id="cw-readout" hidden></span>
+            <p class="cw-status" id="cw-status" role="status"></p>
+          </div>
+        </section>
+        <section class="cw-tools">
+          <div class="cw-head">
+            <h2 id="cw-title"></h2>
+            <button type="button" class="cw-close" id="cw-close" aria-label="Close" title="Close (Esc)">×</button>
+          </div>
+          <p class="dim cw-small" id="cw-sub"></p>
+          <fieldset class="cw-panel" id="cw-panel">
+            <label class="cw-row">Aspect
+              <select id="cw-aspect">
+                <option value="original">Original</option>
+                <option value="free">Free</option>
+                <option value="1">1 × 1</option>
+                <option value="1.25">5 × 4</option>
+                <option value="1.3333">4 × 3</option>
+                <option value="1.5">3 × 2</option>
+                <option value="1.7778">16 × 9</option>
+              </select>
+            </label>
+            <label class="cw-slider"><span>Straighten</span><span class="cw-v" id="cw-angle-v">0.0°</span><input type="range" id="cw-angle" min="-45" max="45" step="0.1" value="0" /></label>
+            <label class="cw-row">Overlay
+              <select id="cw-overlay">
+                <option value="thirds">Thirds</option>
+                <option value="grid">Grid</option>
+                <option value="none">None</option>
+              </select>
+            </label>
+            <div class="cw-buttons">
+              <button type="button" class="btn" id="cw-swap" title="Tall instead of wide, or wide instead of tall (X)">Swap aspect</button>
+              <button type="button" class="btn" id="cw-reset">Reset crop</button>
+            </div>
+          </fieldset>
+          <p class="dim cw-small">Drag across the photo, or drag its corners and edges, to crop. Drag inside the box to move it, or just outside it to straighten. ← → change photo.</p>
+          <div class="cw-export">
+            <p class="cw-size" id="cw-size"></p>
+            <div class="cw-export-buttons">
+              <a class="btn" href="/export-settings" target="_blank" title="Where and how photos are saved">Settings</a>
+              <button type="button" class="btn" id="cw-several">Export several…</button>
+              <button type="button" class="btn btn-primary" id="cw-export" disabled>Export this photo</button>
+            </div>
+          </div>
+        </section>
+        <section class="cw-film-panel">
+          <div class="cw-film-bar">
+            <span class="cw-pick-bar" id="cw-pick-bar" hidden>
+              <strong id="cw-picked"></strong>
+              <span class="dim">Click photos to add or remove them; Shift-click adds a run.</span>
+              <button type="button" class="link-btn" id="cw-pick-picks">Add Lightroom picks</button>
+              <button type="button" class="link-btn" id="cw-pick-all">All</button>
+              <button type="button" class="link-btn" id="cw-pick-none">None</button>
+            </span>
+            <span class="dim cw-film-pos" id="cw-pos"></span>
+          </div>
+          <div class="cw-film" id="cw-film" tabindex="0" aria-label="Photos"><div class="cw-film-track" id="cw-film-track"></div></div>
+        </section>
+      </div>
+    </dialog>
+  </body>
+</html>

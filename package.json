@@ -1,0 +1,28 @@
+{
+  "name": "lightroom-wildlife-manager",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Label the wildlife in a Lightroom Classic catalog by species, write the keywords and folders back, and see what isn't on your iNaturalist yet.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FilipHasson/lightroom-wildlife-manager.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "bin": {
+    "lightroom-wildlife-manager": "src/cli.ts"
+  },
+  "scripts": {
+    "dev": "node --watch --disable-warning=ExperimentalWarning src/cli.ts --port 4118 --no-open",
+    "start": "node --disable-warning=ExperimentalWarning src/cli.ts",
+    "test": "node --disable-warning=ExperimentalWarning --import ./test/setup.ts --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "typescript": "^5.9.3"
+  }
+}

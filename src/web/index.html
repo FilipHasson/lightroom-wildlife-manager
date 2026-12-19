@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lightroom Wildlife Manager</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script src="/theme-toggle.js"></script>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <span class="brand"><img src="/favicon.svg" alt="" width="24" height="24" />Lightroom Wildlife Manager</span>
+      <div class="topbar-right">
+        <nav class="top-tabs" aria-label="Pages">
+          <a class="top-link" href="/" aria-current="page">Catalog</a>
+          <a class="top-link" href="/inat" title="Species in your photos that aren't on your iNaturalist yet">iNaturalist</a>
+        </nav>
+        <button type="button" class="btn-top primary" id="copy-labels" disabled>Copy labels</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="panel sidebar" id="sidebar" aria-labelledby="folders-title">
+        <form id="catalog-form" class="catalog-form" hidden>
+          <label for="catalog-path">Catalog</label>
+          <input type="text" id="catalog-path" placeholder="C:\Users\you\Pictures\Lightroom\Lightroom Catalog.lrcat" spellcheck="false" autocomplete="off" />
+          <button type="submit" class="btn">Open</button>
+        </form>
+        <div class="panel-head">
+          <h2 id="folders-title">Folders</h2>
+          <span class="count" id="folder-count"></span>
+          <span class="tree-tools">
+            <button type="button" class="icon-btn" id="folders-collapse" title="Collapse all folders" aria-label="Collapse all folders"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg></button>
+            <button type="button" class="icon-btn" id="folders-expand" title="Expand all folders" aria-label="Expand all folders"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></button>
+          </span>
+          <button type="button" class="link-btn" id="change-catalog">Change catalog</button>
+        </div>
+        <input type="search" id="folder-search" placeholder="Search folders" spellcheck="false" autocomplete="off" />
+        <p class="hint">A folder shows everything inside it. Ctrl-click or Shift-click to show several folders together; Scan folder scans what's shown.</p>
+        <div class="folder-list" id="folder-list" role="tree" aria-labelledby="folders-title"></div>
+      </aside>
+      <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="Folder panel width" aria-valuemin="160" aria-valuemax="900" tabindex="0" title="Drag to resize · double-click to reset"></div>
+
+      <section class="panel board is-idle" id="board" aria-labelledby="folder-title">
+        <div class="board-head">
+          <div class="board-title">
+            <h2 id="folder-title">Choose a folder</h2>
+            <span class="count" id="burst-count"></span>
+          </div>
+          <div class="board-tools" id="board-tools">
+            <div class="menubar" role="menubar">
+              <details class="menu" id="filters-menu">
+                <summary class="btn">Filters <span class="menu-badge" id="filters-badge"></span></summary>
+                <div class="menu-panel">
+                  <p class="menu-head">Show</p>
+                  <label class="menu-item"><input type="radio" name="filter" value="all" checked /> All bursts</label>
+                  <label class="menu-item"><input type="radio" name="filter" value="todo" /> Not labelled</label>
+                  <label class="menu-item"><input type="radio" name="filter" value="done" /> Labelled</label>
+                  <label class="menu-item"><input type="radio" name="filter" value="unsure" /> Suggestion under 60%</label>
+                  <label class="menu-item"><input type="radio" name="filter" value="nobird" /> No animal found, or not an animal</label>
+                  <label class="menu-item"><input type="radio" name="filter" value="disagree" /> Suggestion disagrees with folder, keyword or iNat</label>
+                  <hr />
+                  <p class="menu-head">Flag</p>
+                  <label class="menu-item" title="Bursts with a picked frame"><input type="checkbox" name="flag" value="1" /> Picked</label>
+                  <label class="menu-item" title="Bursts with a rejected frame"><input type="checkbox" name="flag" value="-1" /> Rejected</label>
+                  <label class="menu-item" title="Bursts with a frame that has no flag"><input type="checkbox" name="flag" value="0" /> Not flagged</label>
+                  <hr />
+                  <label class="menu-item" title="Bursts in folders marked Not wildlife, and bursts labelled Not wildlife, Person, Plant or Fungus"><input type="checkbox" id="hide-tame" checked /> Hide not wildlife <span class="dim" id="hide-tame-count"></span></label>
+                  <label class="menu-item" title="Bursts a scan has already looked at"><input type="checkbox" id="hide-scanned" /> Hide scanned <span class="dim" id="hide-scanned-count"></span></label>
+                  <label class="menu-item" id="own-wrap" title="Show only the photos directly in this folder, not those in the folders inside it"><input type="checkbox" id="own-only" /> Hide photos in subfolders</label>
+                </div>
+              </details>
+              <details class="menu" id="scan-menu">
+                <summary class="btn">Scan settings</summary>
+                <div class="menu-panel">
+                  <label class="menu-item gap" title="Frames further apart than this start a new burst">New burst after <input type="number" id="gap" min="0.2" max="3600" step="0.1" /> s</label>
+                  <label class="menu-item" id="skip-wrap" title="Folders that already have suggestions aren't scanned again"><input type="checkbox" id="scan-skip" checked /> Skip scanned folders</label>
+                  <label class="menu-item" title="Rejected photos aren't scanned"><input type="checkbox" id="scan-rejected" checked /> Skip rejected</label>
+                </div>
+              </details>
+            </div>
+            <button type="button" class="btn" id="nowild-btn" title="Scans skip folders with no wildlife; everything inside the folder counts">Not wildlife</button>
+            <button type="button" class="btn" id="region-btn" title="Only birds recorded in this region are suggested">Choose region</button>
+            <button type="button" class="btn" id="keywords-btn" title="See every change to the catalog for what's shown: species folders, photo moves, species and place keywords and flags">Preview catalog changes</button>
+            <button type="button" class="btn btn-primary" id="suggest" title="Find the animals in what's shown and suggest their species">Scan folder</button>
+          </div>
+        </div>
+        <div class="job" id="job" hidden>
+          <div class="job-line">
+            <span class="job-overall" id="job-overall"></span>
+            <span class="job-numbers" id="job-overall-numbers"></span>
+            <button type="button" class="link-btn" id="job-stop">Stop</button>
+          </div>
+          <div class="job-bar is-overall" title="The whole scan: every folder, every stage"><div class="job-fill" id="job-overall-fill"></div></div>
+          <div class="job-line is-step" id="job-step">
+            <span class="job-message" id="job-message"></span>
+            <span class="job-numbers" id="job-numbers"></span>
+          </div>
+          <div class="job-bar is-step" id="job-step-bar" title="What it's doing right now"><div class="job-fill" id="job-fill"></div></div>
+          <pre class="job-log" id="job-log" hidden></pre>
+        </div>
+        <div class="species-bar" id="species-bar">
+          <span class="selection" id="selection"></span>
+          <button type="button" class="link-btn" id="deselect" hidden title="Deselect every burst (Esc). Ctrl-click a burst to deselect just that one.">Deselect</button>
+          <form id="label-form" class="label-form">
+            <input type="text" id="species" list="species-list" placeholder="Species for the selected bursts" spellcheck="false" autocomplete="off" />
+            <datalist id="species-list"></datalist>
+            <button type="submit" class="btn btn-primary">Label</button>
+            <button type="button" class="btn" id="accept" title="Shortcut: A">Accept suggestion</button>
+            <button type="button" class="btn" id="no-bird" title="No wildlife in these bursts (shortcut: N)">Not wildlife</button>
+            <button type="button" class="btn" id="clear-label">Clear</button>
+            <button type="button" class="btn" id="combine" hidden>Combine</button>
+            <button type="button" class="btn" id="split" hidden title="Back to the bursts their times make">Split</button>
+          </form>
+        </div>
+        <div class="species-summary" id="species-summary"></div>
+        <div class="bursts" id="bursts">
+          <p class="empty">Pick a folder on the left. Its photos are grouped into bursts: frames taken within a few seconds of each other.</p>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="region-dialog" class="dialog">
+      <form method="dialog" class="dialog-body" id="region-form">
+        <h2>Where were these photos taken?</h2>
+        <p class="dim">Only birds recorded there on iNaturalist can be suggested. A state or province works well; a park is fine if it has plenty of records.</p>
+        <input type="search" id="region-search" placeholder="Search for a state, country or park" spellcheck="false" autocomplete="off" />
+        <ul class="region-list" id="region-results"></ul>
+        <div class="region-known" id="region-known"></div>
+        <label class="region-at">Use it for <select id="region-at"></select></label>
+        <p class="dim region-note" id="region-current"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" id="region-any" title="Any bird species in the world can be suggested">Anywhere (no limit)</button>
+          <button type="button" class="btn" id="region-cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="kw-dialog" class="dialog dialog-wide">
+      <form method="dialog" class="dialog-body" id="kw-form">
+        <h2>Catalog changes</h2>
+        <p class="dim">Everything Lightroom would get for what's shown. Folders: each species in a folder named for it, inside its day folder. Keywords: each labelled photo's species, and its place (where they go is in <a href="/export-settings#keywords" target="_blank">Settings</a>). Flags: your picks and rejects. Rejected photos move and get keywords like any other; Not wildlife and unlabelled photos stay where they are and get no keywords.</p>
+        <p class="kw-warn" id="kw-open" hidden>Lightroom has this catalog open. Quit Lightroom to write keywords; you can look over the plan meanwhile.</p>
+        <div class="kw-scroll" id="kw-plan"><p class="dim">Working out the plan…</p></div>
+        <div class="kw-progress" id="kw-progress" hidden>
+          <span id="kw-progress-text"></span>
+          <div class="job-bar"><div class="job-fill" id="kw-fill"></div></div>
+        </div>
+        <p class="kw-summary" id="kw-folder-summary"></p>
+        <p class="kw-summary" id="kw-summary"></p>
+        <details class="kw-history" id="kw-history">
+          <summary>Past writes</summary>
+          <ul id="kw-writes"></ul>
+        </details>
+        <div class="dialog-actions kw-actions">
+          <button type="button" class="btn" id="kw-cancel">Close</button>
+          <button type="button" class="btn" id="kw-cache" title="Lightroom keeps its own copy of the folder list and counts, which doesn't notice folders moved while it's closed. Clearing it makes Lightroom build a fresh one when it opens.">Clear Lightroom's folder cache</button>
+          <span class="kw-spacer"></span>
+          <label class="kw-batch" id="kw-batch-wrap" hidden>Batches of <input type="number" id="kw-batch" class="kw-size" min="1" max="5000" step="1" aria-label="Photos per batch" /> photos</label>
+          <button type="button" class="btn btn-primary" id="kw-folders" hidden disabled>Apply folder changes</button>
+          <button type="button" class="btn btn-primary" id="kw-write" disabled>Write keywords and flags</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="viewer" class="viewer">
+      <div class="viewer-top">
+        <span class="viewer-title" id="viewer-title"></span>
+        <span class="viewer-label" id="viewer-label"></span>
+        <form id="frame-form" class="frame-form">
+          <input type="text" id="frame-species" list="species-list" placeholder="Species" spellcheck="false" autocomplete="off" />
+          <button type="submit" class="btn" name="scope" value="frame">This frame</button>
+          <button type="submit" class="btn" name="scope" value="burst">Whole burst</button>
+        </form>
+        <button type="button" class="btn" id="area-btn" title="Draw a box around a small subject: the app identifies just that area, from the full-size image (S)">Identify area</button>
+        <span class="viewer-hint">← → bursts · Shift+← → frames · Z zoom · B box · S area · N not wildlife · Esc close</span>
+        <button type="button" class="btn" id="viewer-close">Close</button>
+      </div>
+      <div class="viewer-frame">
+        <button type="button" class="viewer-nav prev" id="viewer-prev" title="Previous burst (←)" aria-label="Previous burst">‹</button>
+        <div class="viewer-stage" id="viewer-stage" tabindex="-1">
+          <img id="viewer-img" alt="" />
+          <div class="bird-box" id="bird-box" hidden></div>
+          <div class="area-box" id="area-box" hidden></div>
+        </div>
+        <button type="button" class="viewer-nav next" id="viewer-next" title="Next burst (→)" aria-label="Next burst">›</button>
+      </div>
+      <div class="viewer-notes" id="viewer-notes" hidden></div>
+      <div class="viewer-guesses" id="viewer-guesses"></div>
+      <div class="filmstrip" id="filmstrip"></div>
+    </dialog>
+  </body>
+</html>
