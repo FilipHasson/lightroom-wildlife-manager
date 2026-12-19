@@ -118,7 +118,7 @@ export function uvCommand(): string {
 }
 
 /** `uv run` for one of the worker's scripts, with the PyTorch build for this computer's graphics card. */
-export function workerCommand(script: "bird-worker" | "bird-render"): [string, string[]] {
+export function workerCommand(script: "bird-worker" | "bird-render" | "bird-bench"): [string, string[]] {
   return [uvCommand(), ["run", "--project", WORKER_DIR, "--extra", workerGpu(), script]];
 }
 

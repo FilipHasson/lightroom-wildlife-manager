@@ -111,11 +111,16 @@ Easy Exif theme.
   PyTorch model. Node stays the app; the worker is a child process that reads
   one JSON job on stdin and writes JSON lines on stdout. Don't move the app
   to Python or the models to Node without a new reason.
-- **Every `uv run` of the worker passes `--extra nvidia` or `--extra amd`**
+- **Every `uv run` of the worker passes `--extra nvidia`, `amd` or `cpu`**
   (`workerCommand()` in `src/core/suggest.ts`, picked by `src/core/gpu.ts`).
   Run once without it and uv swaps the GPU build of PyTorch for PyPI's CPU one,
   a multi-GB reinstall. AMD's build has no nvJPEG, so the worker decodes JPEGs
-  on the CPU there (`cpu_decoder`).
+  on the CPU there (`cpu_decoder`). With no usable GPU the worker runs on the
+  CPU rather than failing, and says so in the scan's first message.
+- **`npm run benchmark` uses the published sample photos only**
+  (`worker/bird_worker/bench.py`: a release asset, checked by sha256). It
+  never reads the user's catalog, so results compare across computers. A new
+  photo set gets a new release name and hash; don't change the old one.
 - **Every stage of a job reports progress** (Filip's rule for anything long):
   the worker emits `stage`/`progress` events, the server keeps the job state,
   the UI polls `/api/job`. Anything new that takes time does the same.

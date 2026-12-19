@@ -1,60 +1,74 @@
 import { execFileSync } from "node:child_process";
+import os from "node:os";
 import { loadSettings, saveSettings } from "./config.ts";
 
 /**
- * Which PyTorch build the worker installs and runs: NVIDIA's (CUDA) or AMD's
- * (ROCm). Each is an extra in worker/pyproject.toml, and every `uv run` passes
- * the same one: run without it, uv would swap in PyPI's CPU build.
+ * Which PyTorch build the worker installs and runs: NVIDIA's (CUDA), AMD's
+ * (ROCm) or the CPU one. Each is an extra in worker/pyproject.toml, and every
+ * `uv run` passes the same one: uv installs exactly what a command asks for,
+ * so a run without it would reinstall PyTorch.
  */
-export type GpuKind = "nvidia" | "amd";
+export type GpuKind = "nvidia" | "amd" | "cpu";
 export type GpuSetting = "auto" | GpuKind;
 
-export const GPU_KINDS: readonly GpuKind[] = ["nvidia", "amd"];
+export const GPU_KINDS: readonly GpuKind[] = ["nvidia", "amd", "cpu"];
 
 let cards: string[] | null = null;
 
-/** The graphics cards Windows knows about, by name. Empty elsewhere, or if it can't tell. Asked once. */
+/** The graphics cards' names: from Windows, or from nvidia-smi elsewhere. Empty if it can't tell. Asked once. */
 export function graphicsCards(): string[] {
   if (cards) return cards;
   cards = [];
-  if (process.platform === "win32") {
-    try {
-      const out = execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name }"], {
-        encoding: "utf8",
-        windowsHide: true,
-        timeout: 15_000,
-      });
-      cards = out
-        .split(/\r?\n/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-    } catch {
-      // Unknown: the NVIDIA build, as before AMD was supported.
-    }
+  try {
+    const out =
+      process.platform === "win32"
+        ? execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name }"], { encoding: "utf8", windowsHide: true, timeout: 15_000 })
+        : // "GPU 0: NVIDIA GeForce RTX 3080 (UUID: …)"
+          execFileSync("nvidia-smi", ["-L"], { encoding: "utf8", timeout: 15_000 }).replace(/^GPU \d+: | \(UUID.*$/gm, "");
+    cards = out
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  } catch {
+    // No nvidia-smi, or Windows couldn't say: the CPU build.
   }
   return cards;
 }
 
 /**
- * The build for these cards. NVIDIA wins when there are both, as on a laptop
- * with AMD graphics in the processor and an NVIDIA card. AMD's build is only
- * published for Windows. With neither, NVIDIA's: the worker then says no GPU
- * was found.
+ * The AMD cards AMD's PyTorch for Windows supports (ROCm 7.2.1: gfx1100,
+ * gfx1101, gfx1200, gfx1201): Radeon RX 7700 and up, the RX 9000 series,
+ * PRO W7800/W7900 and AI PRO R9700. Older ones would download 3 GB and then
+ * fall back to the CPU anyway.
  */
-export function pickGpu(names: string[], platform: NodeJS.Platform = process.platform): GpuKind {
+export function supportedAmd(name: string): boolean {
+  return /\bRX\s*(7[7-9]\d\d|9\d\d\d)\b|\bW7[89]00\b|\bR9700\b/i.test(name);
+}
+
+/** Windows 11 is build 22000 and up; AMD's PyTorch is for Windows 11 only. */
+export function windows11(release: string = os.release()): boolean {
+  return Number(release.split(".")[2] ?? 0) >= 22000;
+}
+
+/**
+ * The build for these cards. NVIDIA wins when there are both, as on a laptop
+ * with AMD graphics in the processor and an NVIDIA card. AMD's build only for
+ * a supported card on Windows 11. Anything else gets the CPU build.
+ */
+export function pickGpu(names: string[], platform: NodeJS.Platform = process.platform, release: string = os.release()): GpuKind {
   if (names.some((n) => /nvidia/i.test(n))) return "nvidia";
-  if (platform === "win32" && names.some((n) => /\b(amd|radeon)\b/i.test(n))) return "amd";
-  return "nvidia";
+  if (platform === "win32" && windows11(release) && names.some(supportedAmd)) return "amd";
+  return "cpu";
 }
 
 /** The setting: "auto" unless someone chose a build. */
 export function gpuSetting(): GpuSetting {
   const g = loadSettings().gpu;
-  return g === "nvidia" || g === "amd" ? g : "auto";
+  return g && GPU_KINDS.includes(g) ? g : "auto";
 }
 
 export function saveGpuSetting(value: string): GpuSetting {
-  if (value !== "auto" && !GPU_KINDS.includes(value as GpuKind)) throw new Error("Choose Automatic, NVIDIA or AMD.");
+  if (value !== "auto" && !GPU_KINDS.includes(value as GpuKind)) throw new Error("Choose Automatic, NVIDIA, AMD or CPU.");
   const { gpu: _old, ...rest } = loadSettings();
   saveSettings(value === "auto" ? rest : { ...rest, gpu: value as GpuKind });
   return value as GpuSetting;

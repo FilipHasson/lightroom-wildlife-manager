@@ -1,13 +1,14 @@
 # Suggestions
 
 > [!IMPORTANT]
-> Suggestions need an NVIDIA GPU, or on Windows 11 an AMD Radeon RX 7000 or
-> 9000 series card. On any other computer **Scan folder** won't run; you can
-> still label by hand.
+> Suggestions are fast on an NVIDIA GPU, or on Windows 11 an AMD Radeon RX 7700
+> or newer. On any other computer they run on the CPU, about 10 to 20 times
+> slower, and the scan says so when it starts.
 
 The app finds which card you have and downloads the software for it the first
-time you scan (a few GB, so that scan starts slowly). If it picks wrong, choose
-the card under **Settings → Graphics card**.
+time you scan (a few GB for a graphics card, about 200 MB for the CPU, so that
+scan starts slowly). If it picks wrong, choose under **Settings → Graphics
+card**. To see how fast your computer is, run `npm run benchmark`.
 
 **Scan folder** looks at every photo in the folder and suggests a species for
 each burst. Two bars show progress: the whole scan, and the step it's on.

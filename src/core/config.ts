@@ -46,7 +46,7 @@ export interface Settings {
   /** Where keywords go in Lightroom (see keywordRoots in src/core/keywords.ts). */
   keywords?: { animals?: string; places?: string };
   /** The PyTorch build for suggestions, when not picked from the graphics card (see src/core/gpu.ts). */
-  gpu?: "nvidia" | "amd";
+  gpu?: "nvidia" | "amd" | "cpu";
 }
 
 function settingsFile(): string {

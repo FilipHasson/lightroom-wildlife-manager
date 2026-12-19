@@ -6,16 +6,16 @@ labels back to Lightroom as keywords, sort photos into species folders, and
 find what isn't on your iNaturalist yet.
 
 > [!IMPORTANT]
-> **Suggestions need an NVIDIA GPU, or an AMD Radeon RX 7000 or 9000 series
-> card, on Windows.** Macs, Intel graphics and older AMD cards aren't
-> supported. Without one you can still do everything else: label by hand,
-> write to Lightroom, use iNaturalist and export.
+> **Suggestions are fast on an NVIDIA GPU, or on Windows 11 a recent AMD
+> Radeon.** Anything else, a Mac included, runs them on the CPU, about 10 to
+> 20 times slower: roughly 18 minutes per 1,000 photos on a fast desktop
+> processor. Everything else works the same on any computer.
 
 ![The Catalog page](docs/images/01-catalog.png)
 
 - **[Labelling](docs/labelling.md)**: photos grouped into bursts, labelled
   with a few keys.
-- **[Suggestions](docs/suggestions.md)** (NVIDIA or recent AMD GPU): a scan suggests
+- **[Suggestions](docs/suggestions.md)** (best on an NVIDIA or recent AMD GPU): a scan suggests
   each burst's species, limited to what's been seen where you were.
 - **[Writing to Lightroom](docs/lightroom.md)**: keywords, pick/reject flags
   and species folders, backed up first and undoable.
@@ -35,17 +35,28 @@ written to the catalog without Lightroom closed and a backup taken first.
 - **Lightroom Classic.** Writing keywords, flags and folders only works on the
   catalog version it was tested with (1504001, Lightroom Classic 14). Other
   versions can still be browsed and labelled.
-- **For suggestions: an NVIDIA GPU with CUDA, or an AMD GPU on Windows 11:**
-  Radeon RX 7700, 7900 XTX, 9060 XT, 9070, 9070 XT, AI PRO R9700 or PRO W7900,
-  with AMD's driver 26.2.2 or newer. The app picks the right one by itself
-  (Settings → Graphics card to choose). It won't fall back to the CPU. Also
-  [uv](https://docs.astral.sh/uv/) (`winget install astral-sh.uv`), and about
-  10 GB of disk for the models and Python packages. Everything else works
-  without a GPU; you label by hand.
+- **For suggestions:** [uv](https://docs.astral.sh/uv/)
+  (`winget install astral-sh.uv`) and about 10 GB of disk for the models and
+  Python packages. Then, for speed, an NVIDIA GPU with CUDA, or on Windows 11
+  an AMD Radeon RX 7700 or newer (7800 XT, 7900 XTX, 9060 XT, 9070, 9070 XT,
+  PRO W7800/W7900, AI PRO R9700) with AMD's driver 26.2.2 or newer. Without
+  one, suggestions run on the CPU. The app picks by itself; Settings →
+  Graphics card to choose.
 
 **Tested on** Windows 11 with an NVIDIA GeForce RTX 3080 (10 GB), an Intel
-Core i9-12900K and 32 GB of RAM. macOS, Linux, AMD GPUs and smaller GPUs
-haven't been tried: AMD support is built from AMD's instructions, untested.
+Core i9-12900K and 32 GB of RAM, on the GPU and on the CPU. macOS, Linux, AMD
+GPUs and smaller GPUs haven't been tried: AMD support is built from AMD's
+instructions, untested.
+
+**How fast is it on yours?** `npm run benchmark` times a scan of the same 50
+photos on your GPU and CPU (it downloads them the first time, 14 MB) and
+prints a table. Please [open an issue](https://github.com/FilipHasson/lightroom-wildlife-manager/issues)
+with it, above all from an AMD card, a Mac or Linux.
+
+| Computer | Whole scan, 50 photos | 1,000 photos |
+| --- | --- | --- |
+| RTX 3080 | 4.2 s | about 1.5 min |
+| i9-12900K (CPU) | 54 s | about 18 min |
 
 **Disclaimer.** This was built for one photographer's catalog and is shared
 as it is, with no warranty. It writes to your Lightroom catalog and moves your
@@ -70,6 +81,7 @@ just `npm start`.
 | `npm start` | Runs it and opens the browser |
 | `npm test` | Tests, against a throwaway catalog |
 | `npm run typecheck` | `tsc --noEmit` |
+| `npm run benchmark` | Times a scan of 50 sample photos on your GPU and CPU, for comparing computers |
 
 Settings and labels are kept in `%APPDATA%\lightroom-wildlife-manager`.
 

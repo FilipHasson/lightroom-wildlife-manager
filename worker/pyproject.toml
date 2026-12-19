@@ -14,8 +14,9 @@ dependencies = [
 ]
 
 # Which PyTorch build to install. The app picks one from the graphics card it
-# finds (src/core/gpu.ts) and runs every `uv run` with `--extra nvidia` or
-# `--extra amd`. Always pass one: without it uv would swap in PyPI's CPU build.
+# finds (src/core/gpu.ts) and runs every `uv run` with `--extra nvidia`,
+# `--extra amd` or `--extra cpu`. Always pass one: uv installs exactly what
+# the command asks for, so a run without one would reinstall PyTorch.
 [project.optional-dependencies]
 nvidia = ["torch>=2.7", "torchvision>=0.22"]
 # AMD's PyTorch for Windows (ROCm 7.2.1, Radeon RX 7000 and 9000 series). AMD
@@ -27,22 +28,27 @@ amd = [
   "rocm-sdk-core==7.2.1 ; sys_platform == 'win32'",
   "rocm-sdk-libraries-custom==7.2.1 ; sys_platform == 'win32'",
 ]
+# No supported graphics card: PyTorch's CPU build, about 200 MB instead of 3 GB.
+cpu = ["torch==2.11.0", "torchvision==0.26.0"]
 
 [project.scripts]
 bird-worker = "bird_worker.main:main"
 bird-render = "bird_worker.render:main"
+bird-bench = "bird_worker.bench:main"
 
 [tool.uv]
 package = true
-conflicts = [[{ extra = "nvidia" }, { extra = "amd" }]]
+conflicts = [[{ extra = "nvidia" }, { extra = "amd" }, { extra = "cpu" }]]
 
 [tool.uv.sources]
 torch = [
   { index = "pytorch-cu128", extra = "nvidia" },
+  { index = "pytorch-cpu", extra = "cpu", marker = "sys_platform != 'darwin'" },
   { url = "https://repo.radeon.com/rocm/windows/rocm-rel-7.2.1/torch-2.9.1%2Brocm7.2.1-cp312-cp312-win_amd64.whl", extra = "amd", marker = "sys_platform == 'win32'" },
 ]
 torchvision = [
   { index = "pytorch-cu128", extra = "nvidia" },
+  { index = "pytorch-cpu", extra = "cpu", marker = "sys_platform != 'darwin'" },
   { url = "https://repo.radeon.com/rocm/windows/rocm-rel-7.2.1/torchvision-0.24.1%2Brocm7.2.1-cp312-cp312-win_amd64.whl", extra = "amd", marker = "sys_platform == 'win32'" },
 ]
 rocm = { url = "https://repo.radeon.com/rocm/windows/rocm-rel-7.2.1/rocm-7.2.1.tar.gz", extra = "amd", marker = "sys_platform == 'win32'" }
@@ -52,6 +58,12 @@ rocm-sdk-libraries-custom = { url = "https://repo.radeon.com/rocm/windows/rocm-r
 [[tool.uv.index]]
 name = "pytorch-cu128"
 url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+# On a Mac PyPI's build is already the CPU one.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
 [build-system]
