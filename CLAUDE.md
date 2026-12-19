@@ -106,11 +106,21 @@ Easy Exif theme.
 - Kept separate from lightroom-folder-manager on purpose: that tool stays
   about renaming folders.
 - **Deviation from those conventions: the species models run in Python** (`worker/`,
-  uv + PyTorch on CUDA). Node's onnxruntime has no CUDA on Windows (only
+  uv + PyTorch on CUDA, or ROCm for AMD). Node's onnxruntime has no CUDA on Windows (only
   DirectML), Filip wants the RTX 3080 used fully, and BioCLIP 2 ships as a
   PyTorch model. Node stays the app; the worker is a child process that reads
   one JSON job on stdin and writes JSON lines on stdout. Don't move the app
   to Python or the models to Node without a new reason.
+- **Every `uv run` of the worker passes `--extra nvidia`, `amd` or `cpu`**
+  (`workerCommand()` in `src/core/suggest.ts`, picked by `src/core/gpu.ts`).
+  Run once without it and uv swaps the GPU build of PyTorch for PyPI's CPU one,
+  a multi-GB reinstall. AMD's build has no nvJPEG, so the worker decodes JPEGs
+  on the CPU there (`cpu_decoder`). With no usable GPU the worker runs on the
+  CPU rather than failing, and says so in the scan's first message.
+- **`npm run benchmark` uses the published sample photos only**
+  (`worker/bird_worker/bench.py`: a release asset, checked by sha256). It
+  never reads the user's catalog, so results compare across computers. A new
+  photo set gets a new release name and hash; don't change the old one.
 - **Every stage of a job reports progress** (Filip's rule for anything long):
   the worker emits `stage`/`progress` events, the server keeps the job state,
   the UI polls `/api/job`. Anything new that takes time does the same.

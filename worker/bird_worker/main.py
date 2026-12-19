@@ -194,15 +194,27 @@ def main() -> None:
         sys.exit(1)
 
 
-def load_models(job: dict) -> dict:
-    emit("stage", stage="start", message="Starting the GPU")
+def load_models(job: dict, force_cpu: bool = False) -> dict:
+    """The models, on the GPU when there's one PyTorch can use, otherwise the CPU.
+    force_cpu: the CPU even with a GPU (for the benchmark)."""
+    emit("stage", stage="start", message="Starting the models")
     import torch
     from torchvision.io import decode_jpeg
     from torchvision.models.detection import FasterRCNN_ResNet50_FPN_V2_Weights, fasterrcnn_resnet50_fpn_v2
 
-    if not torch.cuda.is_available():
-        raise RuntimeError("Suggestions need an NVIDIA GPU with CUDA, and none was found. Check the NVIDIA driver is installed. Everything else in the app works without one.")
-    device = torch.device("cuda")
+    # AMD's build (ROCm) answers to "cuda" too, so the same code runs on both.
+    amd = torch.version.hip is not None
+    gpu = torch.cuda.is_available() and not force_cpu
+    device = torch.device("cuda" if gpu else "cpu")
+    if gpu:
+        print(f"Using {torch.cuda.get_device_name(0)} ({'ROCm ' + torch.version.hip if amd else 'CUDA ' + str(torch.version.cuda)})", file=sys.stderr)
+    elif not force_cpu:
+        # No usable GPU (none, an unsupported one, or a missing driver): slow, but it works.
+        emit("stage", stage="start", message="No supported graphics card: using the CPU, which is about 10 to 20 times slower")
+    if gpu and amd:
+        # Decoding JPEGs on the GPU uses NVIDIA's nvJPEG, which AMD's build doesn't
+        # have: decode on the CPU (the reading threads keep it fed) and move them over.
+        decode_jpeg = cpu_decoder(decode_jpeg)
     # Off on purpose: with it on, cuDNN spent 18 s tuning before the first batch
     # and the run was no faster afterwards (32 photos/s either way on a 3080).
     torch.backends.cudnn.benchmark = False
@@ -212,7 +224,7 @@ def load_models(job: dict) -> dict:
     megadetector = detector = None
     if "identify" not in job:
         emit("stage", stage="models", message="Loading MegaDetector")
-        megadetector = load_megadetector()
+        megadetector = load_megadetector(cpu=not gpu)
         emit("stage", stage="models", message="Loading the bird detector")
         with DownloadWatch("the bird detector", [Path(torch.hub.get_dir()) / "checkpoints"], 167_000_000):
             detector = fasterrcnn_resnet50_fpn_v2(weights=FasterRCNN_ResNet50_FPN_V2_Weights.DEFAULT, box_score_thresh=0.2)
@@ -230,6 +242,18 @@ def load_models(job: dict) -> dict:
     # Threads read the next batches from disk while the GPU decodes and runs this one.
     pool = ThreadPoolExecutor(max_workers=8)
     return {"torch": torch, "decode_jpeg": decode_jpeg, "device": device, "detector": detector, "megadetector": megadetector, "classifier": classifier, "pool": pool}
+
+
+def cpu_decoder(decode_jpeg: Any) -> Any:
+    """decode_jpeg(data, device=...) that decodes on the CPU, then moves the image to the device.
+    Takes one tensor or a list, like torchvision's."""
+
+    def decode(data: Any, device: Any) -> Any:
+        if isinstance(data, list):
+            return [decode_jpeg(d).to(device) for d in data]
+        return decode_jpeg(data).to(device)
+
+    return decode
 
 
 def run(models: dict, job: dict) -> None:
@@ -293,7 +317,8 @@ def run(models: dict, job: dict) -> None:
                     missed.append((i, img))
             # The bird detector catches some birds MegaDetector doesn't.
             if missed:
-                with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16):
+                # Half precision only helps a GPU; on the CPU it's slower.
+                with torch.inference_mode(), torch.autocast(device.type, dtype=torch.float16, enabled=device.type == "cuda"):
                     outputs = detector([img for _, img in missed])
                 for (i, img), out in zip(missed, outputs):
                     detections[i] = best_bird(img, out)
@@ -1144,7 +1169,7 @@ def load_animals() -> dict:
     return torch.load(cache_file, map_location="cpu", mmap=True, weights_only=True)
 
 
-def load_megadetector() -> Any:
+def load_megadetector(cpu: bool = False) -> Any:
     """MegaDetector v5a, downloaded once (about 280 MB) into the worker's cache."""
     import urllib.request
 
@@ -1157,7 +1182,8 @@ def load_megadetector() -> Any:
     from megadetector.detection.run_detector import load_detector
 
     with contextlib.redirect_stdout(sys.stderr):
-        return load_detector(str(path))
+        # Left to itself it picks the GPU (or Apple's), whatever the other models use.
+        return load_detector(str(path), force_cpu=cpu)
 
 
 def load_classifier(device: Any) -> Classifier:

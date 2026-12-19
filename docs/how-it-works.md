@@ -1,7 +1,7 @@
 # How it works
 
 Everything runs on your computer: a Node server on `127.0.0.1:4118`, a page in
-your browser, and a Python worker on your GPU for scans. Your own data
+your browser, and a Python worker on your GPU (or CPU) for scans. Your own data
 (labels, crops, settings, iNaturalist data) is kept in
 `%APPDATA%\lightroom-wildlife-manager`, mostly in `labels.db`.
 

@@ -19,7 +19,8 @@
     "dev": "node --watch --disable-warning=ExperimentalWarning src/cli.ts --port 4118 --no-open",
     "start": "node --disable-warning=ExperimentalWarning src/cli.ts",
     "test": "node --disable-warning=ExperimentalWarning --import ./test/setup.ts --test \"test/*.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "benchmark": "node --disable-warning=ExperimentalWarning src/benchmark.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",

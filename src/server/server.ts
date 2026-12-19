@@ -80,6 +80,7 @@ import { acceptCorrection, findCorrections, keepMine } from "../core/corrections
 import { lwmId, lwmNote } from "../core/lwm-id.ts";
 import { fetchObservations, searchPlaces } from "../core/inat.ts";
 import { checkPhotos } from "../core/evidence.ts";
+import { graphicsCards, gpuSetting, pickGpu, saveGpuSetting, workerGpu } from "../core/gpu.ts";
 import { clearHelperCache, DEFAULT_ROOTS, joinPath, keywordChoices, keywordRoots, listWrites, planKeywords, readKeywordTree, saveKeywordRoots, undoWrite, writeKeywords } from "../core/keywords.ts";
 import type { KeywordChoices, WriteProgress } from "../core/keywords.ts";
 import { lightroomPreview, readPreview } from "../core/previews.ts";
@@ -713,6 +714,22 @@ export async function startServer(options: ServerOptions): Promise<StartedServer
         } catch (err) {
           throw new HttpError(400, err instanceof Error ? err.message : String(err));
         }
+        return true;
+      }
+      case "GET /api/gpu": {
+        // Which PyTorch build suggestions use: as chosen, or picked from the graphics card.
+        const cards = graphicsCards();
+        send(res, 200, { setting: gpuSetting(), detected: pickGpu(cards), using: workerGpu(), cards });
+        return true;
+      }
+      case "POST /api/gpu": {
+        const body = await readJson(req);
+        try {
+          saveGpuSetting(String(body.gpu ?? ""));
+        } catch (err) {
+          throw new HttpError(400, err instanceof Error ? err.message : String(err));
+        }
+        send(res, 200, { setting: gpuSetting(), using: workerGpu() });
         return true;
       }
       case "GET /api/export/settings": {

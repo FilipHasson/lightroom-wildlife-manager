@@ -9,7 +9,7 @@ import { getPhoto } from "./catalog.ts";
 import { folderRegion, speciesNames } from "./labels.ts";
 import type { Guess, NotBird } from "./labels.ts";
 import { canDecode, decodedFor, previewSource } from "./previews.ts";
-import { birdName, birdsFor, groupName, jobState, uvCommand, WORKER_DIR } from "./suggest.ts";
+import { birdName, birdsFor, groupName, jobState, workerCommand } from "./suggest.ts";
 
 const IDLE_MS = 10 * 60 * 1000;
 
@@ -48,7 +48,7 @@ export function stopIdentify(): void {
 
 function worker(command?: [string, string[]]): ChildProcess {
   if (proc) return proc;
-  const [cmd, args] = command ?? [uvCommand(), ["run", "--project", WORKER_DIR, "bird-worker"]];
+  const [cmd, args] = command ?? workerCommand("bird-worker");
   const p = spawn(cmd, args, { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
   proc = p;
   identifyState.message = "Loading the models (the first area takes about half a minute)";

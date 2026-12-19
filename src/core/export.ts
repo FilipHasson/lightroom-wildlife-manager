@@ -17,7 +17,7 @@ import { loadSettings, saveSettings } from "./config.ts";
 import type { Crop } from "./lightroom-crop.ts";
 import { lwmNote } from "./lwm-id.ts";
 import { previewSource } from "./previews.ts";
-import { uvCommand, WORKER_DIR } from "./suggest.ts";
+import { workerCommand } from "./suggest.ts";
 
 export interface ExportSettings {
   /** Where the JPEGs go. */
@@ -125,7 +125,7 @@ export const renderCommand: { cmd?: [string, string[]] } = {};
 
 function start(): Promise<void> {
   if (ready) return ready;
-  const [cmd, args] = renderCommand.cmd ?? [uvCommand(), ["run", "--project", WORKER_DIR, "bird-render"]];
+  const [cmd, args] = renderCommand.cmd ?? workerCommand("bird-render");
   const p = spawn(cmd, args, { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
   proc = p;
   let errText = "";
