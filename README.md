@@ -1,20 +1,21 @@
 # Lightroom Wildlife Manager
 
 Label the wildlife in a Lightroom Classic catalog by species, a burst at a
-time, with suggestions from AI models on your NVIDIA GPU. Then write the
+time, with suggestions from AI models on your graphics card. Then write the
 labels back to Lightroom as keywords, sort photos into species folders, and
 find what isn't on your iNaturalist yet.
 
 > [!IMPORTANT]
-> **Suggestions need an NVIDIA GPU with CUDA, on Windows.** Macs, AMD and
-> Intel graphics aren't supported. Without one you can still do everything
-> else: label by hand, write to Lightroom, use iNaturalist and export.
+> **Suggestions need an NVIDIA GPU, or an AMD Radeon RX 7000 or 9000 series
+> card, on Windows.** Macs, Intel graphics and older AMD cards aren't
+> supported. Without one you can still do everything else: label by hand,
+> write to Lightroom, use iNaturalist and export.
 
 ![The Catalog page](docs/images/01-catalog.png)
 
 - **[Labelling](docs/labelling.md)**: photos grouped into bursts, labelled
   with a few keys.
-- **[Suggestions](docs/suggestions.md)** (NVIDIA GPU only): a scan suggests
+- **[Suggestions](docs/suggestions.md)** (NVIDIA or recent AMD GPU): a scan suggests
   each burst's species, limited to what's been seen where you were.
 - **[Writing to Lightroom](docs/lightroom.md)**: keywords, pick/reject flags
   and species folders, backed up first and undoable.
@@ -34,14 +35,17 @@ written to the catalog without Lightroom closed and a backup taken first.
 - **Lightroom Classic.** Writing keywords, flags and folders only works on the
   catalog version it was tested with (1504001, Lightroom Classic 14). Other
   versions can still be browsed and labelled.
-- **For suggestions: an NVIDIA GPU with CUDA.** No other GPU works, and it
-  won't fall back to the CPU. Also [uv](https://docs.astral.sh/uv/)
-  (`winget install astral-sh.uv`), and about 10 GB of disk for the models and
-  Python packages. Everything else works without a GPU; you label by hand.
+- **For suggestions: an NVIDIA GPU with CUDA, or an AMD GPU on Windows 11:**
+  Radeon RX 7700, 7900 XTX, 9060 XT, 9070, 9070 XT, AI PRO R9700 or PRO W7900,
+  with AMD's driver 26.2.2 or newer. The app picks the right one by itself
+  (Settings → Graphics card to choose). It won't fall back to the CPU. Also
+  [uv](https://docs.astral.sh/uv/) (`winget install astral-sh.uv`), and about
+  10 GB of disk for the models and Python packages. Everything else works
+  without a GPU; you label by hand.
 
 **Tested on** Windows 11 with an NVIDIA GeForce RTX 3080 (10 GB), an Intel
 Core i9-12900K and 32 GB of RAM. macOS, Linux, AMD GPUs and smaller GPUs
-haven't been tried.
+haven't been tried: AMD support is built from AMD's instructions, untested.
 
 **Disclaimer.** This was built for one photographer's catalog and is shared
 as it is, with no warranty. It writes to your Lightroom catalog and moves your

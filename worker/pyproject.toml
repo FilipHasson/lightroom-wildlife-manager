@@ -13,16 +13,41 @@ dependencies = [
   "rawpy>=0.24",
 ]
 
+# Which PyTorch build to install. The app picks one from the graphics card it
+# finds (src/core/gpu.ts) and runs every `uv run` with `--extra nvidia` or
+# `--extra amd`. Always pass one: without it uv would swap in PyPI's CPU build.
+[project.optional-dependencies]
+nvidia = ["torch>=2.7", "torchvision>=0.22"]
+# AMD's PyTorch for Windows (ROCm 7.2.1, Radeon RX 7000 and 9000 series). AMD
+# publishes it only as these wheels, not as a package index.
+amd = [
+  "torch==2.9.1",
+  "torchvision==0.24.1",
+  "rocm[libraries]==7.2.1 ; sys_platform == 'win32'",
+  "rocm-sdk-core==7.2.1 ; sys_platform == 'win32'",
+  "rocm-sdk-libraries-custom==7.2.1 ; sys_platform == 'win32'",
+]
+
 [project.scripts]
 bird-worker = "bird_worker.main:main"
 bird-render = "bird_worker.render:main"
 
 [tool.uv]
 package = true
+conflicts = [[{ extra = "nvidia" }, { extra = "amd" }]]
 
 [tool.uv.sources]
-torch = { index = "pytorch-cu128" }
-torchvision = { index = "pytorch-cu128" }
+torch = [
+  { index = "pytorch-cu128", extra = "nvidia" },
+  { url = "https://repo.radeon.com/rocm/windows/rocm-rel-7.2.1/torch-2.9.1%2Brocm7.2.1-cp312-cp312-win_amd64.whl", extra = "amd", marker = "sys_platform == 'win32'" },
+]
+torchvision = [
+  { index = "pytorch-cu128", extra = "nvidia" },
+  { url = "https://repo.radeon.com/rocm/windows/rocm-rel-7.2.1/torchvision-0.24.1%2Brocm7.2.1-cp312-cp312-win_amd64.whl", extra = "amd", marker = "sys_platform == 'win32'" },
+]
+rocm = { url = "https://repo.radeon.com/rocm/windows/rocm-rel-7.2.1/rocm-7.2.1.tar.gz", extra = "amd", marker = "sys_platform == 'win32'" }
+rocm-sdk-core = { url = "https://repo.radeon.com/rocm/windows/rocm-rel-7.2.1/rocm_sdk_core-7.2.1-py3-none-win_amd64.whl", extra = "amd", marker = "sys_platform == 'win32'" }
+rocm-sdk-libraries-custom = { url = "https://repo.radeon.com/rocm/windows/rocm-rel-7.2.1/rocm_sdk_libraries_custom-7.2.1-py3-none-win_amd64.whl", extra = "amd", marker = "sys_platform == 'win32'" }
 
 [[tool.uv.index]]
 name = "pytorch-cu128"

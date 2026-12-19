@@ -1,4 +1,4 @@
-// Settings: where and how photos are saved for iNaturalist, and where keywords go in Lightroom.
+// Settings: where and how photos are saved for iNaturalist, where keywords go in Lightroom, and which graphics card suggestions use.
 
 import { toast } from "./toast.js";
 const $ = (id) => document.getElementById(id);
@@ -48,6 +48,30 @@ fetch("/api/keyword-roots")
   .then((d) => {
     kwDefaults = d.defaults;
     fillKw(d);
+  });
+// Graphics card for suggestions.
+const GPU_NAMES = { nvidia: "NVIDIA", amd: "AMD" };
+let gpuCards = [];
+let gpuDetected = "nvidia";
+const fillGpu = (setting, using) => {
+  $("gpu-choice").value = setting;
+  const found = gpuCards.length ? `This computer has ${gpuCards.join(", ")}.` : "Couldn't tell which graphics card this computer has.";
+  $("gpu-found").textContent = `${found} Automatic picks ${GPU_NAMES[gpuDetected]}; suggestions use ${GPU_NAMES[using]}.`;
+};
+$("gpu-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const res = await fetch("/api/gpu", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ gpu: $("gpu-choice").value }) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) return void toast(data.error ?? "Couldn't save the graphics card.", { error: true });
+  fillGpu(data.setting, data.using);
+  toast("Graphics card saved. It's used from the next scan.");
+});
+fetch("/api/gpu")
+  .then((r) => r.json())
+  .then((d) => {
+    gpuCards = d.cards;
+    gpuDetected = d.detected;
+    fillGpu(d.setting, d.using);
   });
 fetch("/api/export/settings")
   .then((r) => r.json())

@@ -200,9 +200,18 @@ def load_models(job: dict) -> dict:
     from torchvision.io import decode_jpeg
     from torchvision.models.detection import FasterRCNN_ResNet50_FPN_V2_Weights, fasterrcnn_resnet50_fpn_v2
 
+    # AMD's build (ROCm) answers to "cuda" too, so the same code runs on both.
+    amd = torch.version.hip is not None
     if not torch.cuda.is_available():
-        raise RuntimeError("Suggestions need an NVIDIA GPU with CUDA, and none was found. Check the NVIDIA driver is installed. Everything else in the app works without one.")
+        if amd:
+            raise RuntimeError("Suggestions couldn't use your AMD graphics card. They need a Radeon RX 7000 or 9000 series card on Windows 11 with AMD's driver 26.2.2 or later. Everything else in the app works without one.")
+        raise RuntimeError("Suggestions need an NVIDIA GPU with CUDA, or an AMD Radeon RX 7000 or 9000 series card on Windows, and none was found. Check the graphics driver is installed. Everything else in the app works without one.")
     device = torch.device("cuda")
+    print(f"Using {torch.cuda.get_device_name(0)} ({'ROCm ' + torch.version.hip if amd else 'CUDA ' + str(torch.version.cuda)})", file=sys.stderr)
+    if amd:
+        # Decoding JPEGs on the GPU uses NVIDIA's nvJPEG, which AMD's build doesn't
+        # have: decode on the CPU (the reading threads keep it fed) and move them over.
+        decode_jpeg = cpu_decoder(decode_jpeg)
     # Off on purpose: with it on, cuDNN spent 18 s tuning before the first batch
     # and the run was no faster afterwards (32 photos/s either way on a 3080).
     torch.backends.cudnn.benchmark = False
@@ -230,6 +239,18 @@ def load_models(job: dict) -> dict:
     # Threads read the next batches from disk while the GPU decodes and runs this one.
     pool = ThreadPoolExecutor(max_workers=8)
     return {"torch": torch, "decode_jpeg": decode_jpeg, "device": device, "detector": detector, "megadetector": megadetector, "classifier": classifier, "pool": pool}
+
+
+def cpu_decoder(decode_jpeg: Any) -> Any:
+    """decode_jpeg(data, device=...) that decodes on the CPU, then moves the image to the device.
+    Takes one tensor or a list, like torchvision's."""
+
+    def decode(data: Any, device: Any) -> Any:
+        if isinstance(data, list):
+            return [decode_jpeg(d).to(device) for d in data]
+        return decode_jpeg(data).to(device)
+
+    return decode
 
 
 def run(models: dict, job: dict) -> None:

@@ -1,8 +1,13 @@
 # Suggestions
 
 > [!IMPORTANT]
-> Suggestions need an NVIDIA GPU with CUDA. On any other computer **Scan
-> folder** won't run; you can still label by hand.
+> Suggestions need an NVIDIA GPU, or on Windows 11 an AMD Radeon RX 7000 or
+> 9000 series card. On any other computer **Scan folder** won't run; you can
+> still label by hand.
+
+The app finds which card you have and downloads the software for it the first
+time you scan (a few GB, so that scan starts slowly). If it picks wrong, choose
+the card under **Settings → Graphics card**.
 
 **Scan folder** looks at every photo in the folder and suggests a species for
 each burst. Two bars show progress: the whole scan, and the step it's on.

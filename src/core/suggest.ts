@@ -7,10 +7,11 @@ import { listFolders, listPhotos } from "./catalog.ts";
 import { burstJoins, getFlags, getLabels, getSuggestions, holdsNoWildlife, regionSpecies, speciesNames, saveRegion, setBurstGuess, setDetection } from "./labels.ts";
 import { fetchSpecies } from "./inat.ts";
 import type { Guess, NotBird, RegionSpecies } from "./labels.ts";
+import { workerGpu } from "./gpu.ts";
 import { canDecode, decodedFor, previewSource } from "./previews.ts";
 
 /**
- * Runs the GPU worker (worker/, Python + PyTorch on CUDA) on one folder and
+ * Runs the GPU worker (worker/, Python + PyTorch on an NVIDIA or AMD GPU) on one folder and
  * stores what it finds as suggestions. One job at a time; its state is polled
  * by the UI, so every stage shows progress.
  */
@@ -114,6 +115,11 @@ export function jobState(): JobState & { overall: { done: number; total: number 
 /** `uv` from PATH, or LBM_UV if it is somewhere else. */
 export function uvCommand(): string {
   return process.env.LBM_UV || "uv";
+}
+
+/** `uv run` for one of the worker's scripts, with the PyTorch build for this computer's graphics card. */
+export function workerCommand(script: "bird-worker" | "bird-render"): [string, string[]] {
+  return [uvCommand(), ["run", "--project", WORKER_DIR, "--extra", workerGpu(), script]];
 }
 
 /** A label for a non-bird known only by its group: "insect" → "Insect". */
@@ -336,7 +342,7 @@ export async function birdsFor(region: { id: number; name: string }, fetcher?: t
 }
 
 async function runQueue(options: StartOptions): Promise<void> {
-  const [cmd, args] = options.command ?? [uvCommand(), ["run", "--project", WORKER_DIR, "bird-worker"]];
+  const [cmd, args] = options.command ?? workerCommand("bird-worker");
   if (!options.command && !fs.existsSync(path.join(WORKER_DIR, "pyproject.toml"))) {
     finish(`The worker isn't at ${WORKER_DIR}.`);
     return;
