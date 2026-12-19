@@ -1,0 +1,21 @@
+name: Benchmark results
+description: Share what npm run benchmark printed, so speeds can be compared across computers.
+title: "Benchmark: "
+labels: ["benchmark"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        `npm run benchmark` fills this in for you: open the link it prints at the end. Check it over, then submit.
+  - type: textarea
+    id: results
+    attributes:
+      label: Results
+      description: The tables npm run benchmark printed.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: Optional. A laptop or a desktop, on battery, anything unusual.

@@ -50,12 +50,13 @@ instructions, untested.
 
 **How fast is it on yours?** `npm run benchmark` times a scan of the same 50
 photos on your GPU and CPU (it downloads them the first time, 14 MB) and
-prints a table. Please [open an issue](https://github.com/FilipHasson/lightroom-wildlife-manager/issues)
-with it, above all from an AMD card, a Mac or Linux.
+prints a table, then a link that fills in an issue with it. Please share
+yours, above all from an AMD card, a Mac or Linux; everyone's are
+[here](https://github.com/FilipHasson/lightroom-wildlife-manager/issues?q=label%3Abenchmark).
 
 | Computer | Whole scan, 50 photos | 1,000 photos |
 | --- | --- | --- |
-| RTX 3080 | 4.2 s | about 1.5 min |
+| RTX 3080 | 4.2 s | about 1.4 min |
 | i9-12900K (CPU) | 54 s | about 18 min |
 
 **Disclaimer.** This was built for one photographer's catalog and is shared
