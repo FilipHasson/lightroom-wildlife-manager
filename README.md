@@ -91,4 +91,5 @@ MIT; see [LICENSE](LICENSE). The models it downloads
 ([MegaDetector](https://github.com/agentmorris/MegaDetector),
 [BioCLIP 2](https://huggingface.co/imageomics/bioclip-2)) and data from
 [iNaturalist](https://www.inaturalist.org/pages/terms) have their own terms.
-Not affiliated with Adobe or iNaturalist.
+Not affiliated with Adobe or iNaturalist. The photos `npm run benchmark` downloads
+are © the author, for use with this benchmark only.
