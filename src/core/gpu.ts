@@ -29,6 +29,36 @@ export function workerEnv(kind: GpuKind = workerGpu()): NodeJS.ProcessEnv {
   return kind === "cpu" ? { ...env, LWM_DEVICE: "cpu" } : env;
 }
 
+/**
+ * The processor's architecture. Node run through Rosetta on an Apple silicon
+ * Mac says "x64", but the Mac (and the worker uv installs) is arm64.
+ */
+let arch: string | null = null;
+export function hostArch(): string {
+  if (arch) return arch;
+  arch = process.arch;
+  if (process.platform === "darwin" && process.arch !== "arm64") {
+    try {
+      if (execFileSync("sysctl", ["-in", "sysctl.proc_translated"], { encoding: "utf8", timeout: 5_000 }).trim() === "1") arch = "arm64";
+    } catch {
+      // An Intel Mac's sysctl may not know the key: it isn't translated.
+    }
+  }
+  return arch;
+}
+
+/**
+ * Why the Python worker (suggestions and exporting) can't run here, or null.
+ * PyTorch stopped publishing builds for Intel Macs after 2.2, so uv can't
+ * install the worker there: say so plainly instead of showing uv's error.
+ */
+export function workerUnsupported(platform: NodeJS.Platform = process.platform, arch: string = hostArch()): string | null {
+  if (platform === "darwin" && arch !== "arm64") {
+    return "Suggestions and exporting need a Mac with Apple silicon (M1 or later): PyTorch isn't made for Intel Macs any more. Labelling, writing to Lightroom and iNaturalist all work.";
+  }
+  return null;
+}
+
 let cards: string[] | null = null;
 
 /** The graphics cards' names: from Windows, the chip on an Apple Silicon Mac, or from nvidia-smi elsewhere. Empty if it can't tell. Asked once. */
@@ -38,7 +68,7 @@ export function graphicsCards(): string[] {
   if (process.platform === "darwin") {
     // "Apple M4": the GPU is part of the chip. An Intel Mac has none PyTorch can use.
     const chip = os.cpus()[0]?.model.trim() ?? "";
-    if (process.arch === "arm64" && chip) cards = [`${chip} GPU`];
+    if (hostArch() === "arm64" && chip) cards = [`${chip} GPU`];
     return cards;
   }
   try {
@@ -78,7 +108,7 @@ export function windows11(release: string = os.release()): boolean {
  * a supported card on Windows 11. Apple's GPU on an Apple Silicon Mac.
  * Anything else gets the CPU build.
  */
-export function pickGpu(names: string[], platform: NodeJS.Platform = process.platform, release: string = os.release(), arch: string = process.arch): GpuKind {
+export function pickGpu(names: string[], platform: NodeJS.Platform = process.platform, release: string = os.release(), arch: string = hostArch()): GpuKind {
   if (names.some((n) => /nvidia/i.test(n))) return "nvidia";
   if (platform === "win32" && windows11(release) && names.some(supportedAmd)) return "amd";
   if (platform === "darwin" && arch === "arm64") return "apple";

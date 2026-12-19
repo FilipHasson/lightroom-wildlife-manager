@@ -11,7 +11,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { graphicsCards, workerEnv, workerGpu } from "./core/gpu.ts";
+import { graphicsCards, workerEnv, workerGpu, workerUnsupported } from "./core/gpu.ts";
 import type { GpuKind } from "./core/gpu.ts";
 import { workerCommand } from "./core/suggest.ts";
 
@@ -37,6 +37,11 @@ const NOISE = /Final image preprocessing|creation process complete|Loading model
 
 /** Runs the benchmark: only when started as `npm run benchmark`, so tests can import the rest. */
 function main(): void {
+  const unsupported = workerUnsupported();
+  if (unsupported) {
+    console.error(unsupported);
+    process.exit(1);
+  }
   const gpu = workerGpu();
   console.log(`Benchmark: a scan of 50 sample photos on ${gpu === "cpu" ? "the CPU" : "the GPU, then the CPU"}.`);
   console.log("The first run downloads the photos (14 MB), and PyTorch and the models (a few GB) if suggestions haven't run on this computer yet.\n");

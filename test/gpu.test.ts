@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadSettings } from "../src/core/config.ts";
-import { gpuSetting, pickGpu, saveGpuSetting, supportedAmd, windows11, workerEnv, workerExtra } from "../src/core/gpu.ts";
+import { gpuSetting, pickGpu, saveGpuSetting, supportedAmd, windows11, workerEnv, workerExtra, workerUnsupported } from "../src/core/gpu.ts";
 import { workerCommand } from "../src/core/suggest.ts";
 
 const WIN11 = "10.0.26100";
@@ -52,6 +52,13 @@ test("workerEnv: only the CPU choice tells the worker to keep off Apple's GPU", 
   assert.equal(workerEnv("cpu").LWM_DEVICE, "cpu");
   assert.equal(workerEnv("apple").LWM_DEVICE, undefined);
   assert.equal(workerEnv("nvidia").LWM_DEVICE, undefined);
+});
+
+test("workerUnsupported: only an Intel Mac, which PyTorch no longer supports", () => {
+  assert.match(workerUnsupported("darwin", "x64") ?? "", /Apple silicon/);
+  assert.equal(workerUnsupported("darwin", "arm64"), null);
+  assert.equal(workerUnsupported("win32", "x64"), null);
+  assert.equal(workerUnsupported("linux", "x64"), null);
 });
 
 test("windows11: build 22000 and up", () => {

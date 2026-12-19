@@ -15,7 +15,7 @@ import os from "node:os";
 import path from "node:path";
 import { loadSettings, saveSettings } from "./config.ts";
 import type { Crop } from "./lightroom-crop.ts";
-import { workerEnv } from "./gpu.ts";
+import { workerEnv, workerUnsupported } from "./gpu.ts";
 import { lwmNote } from "./lwm-id.ts";
 import { previewSource } from "./previews.ts";
 import { workerCommand } from "./suggest.ts";
@@ -126,6 +126,8 @@ export const renderCommand: { cmd?: [string, string[]] } = {};
 
 function start(): Promise<void> {
   if (ready) return ready;
+  const unsupported = renderCommand.cmd ? null : workerUnsupported();
+  if (unsupported) return Promise.reject(new Error(unsupported));
   const [cmd, args] = renderCommand.cmd ?? workerCommand("bird-render");
   const p = spawn(cmd, args, { stdio: ["pipe", "pipe", "pipe"], env: workerEnv(), windowsHide: true });
   proc = p;

@@ -6,7 +6,7 @@
 import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { getPhoto } from "./catalog.ts";
-import { workerEnv } from "./gpu.ts";
+import { workerEnv, workerUnsupported } from "./gpu.ts";
 import { folderRegion, speciesNames } from "./labels.ts";
 import type { Guess, NotBird } from "./labels.ts";
 import { canDecode, decodedFor, previewSource } from "./previews.ts";
@@ -111,6 +111,8 @@ function worker(command?: [string, string[]]): ChildProcess {
  */
 export async function identifyArea(catalog: string, photoId: number, box: number[], command?: [string, string[]]): Promise<AreaResult> {
   if (jobState().running) throw new Error("A scan is using the GPU. Try again when it finishes.");
+  const unsupported = command ? null : workerUnsupported();
+  if (unsupported) throw new Error(unsupported);
   const photo = getPhoto(catalog, photoId);
   if (!photo) throw new Error("That photo isn't in the catalog.");
   const preview = previewSource(photo.file, "preview");

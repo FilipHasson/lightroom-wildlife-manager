@@ -42,7 +42,8 @@ written to the catalog without Lightroom closed and a backup taken first.
   PRO W7800/W7900, AI PRO R9700) with AMD's driver 26.2.2 or newer, or a Mac
   with Apple silicon (M1 or later), which uses its own GPU. Without one,
   suggestions run on the CPU. The app picks by itself; Settings →
-  Graphics card to choose.
+  Graphics card to choose. **Intel Macs** can't run suggestions or export
+  photos: PyTorch isn't made for them any more. Everything else works there.
 
 **Tested on** Windows 11 with an NVIDIA GeForce RTX 3080 (10 GB), an Intel
 Core i9-12900K and 32 GB of RAM, on the GPU and on the CPU, and on macOS 27

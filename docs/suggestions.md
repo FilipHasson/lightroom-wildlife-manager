@@ -2,8 +2,9 @@
 
 > [!IMPORTANT]
 > Suggestions are fast on an NVIDIA GPU, on Windows 11 an AMD Radeon RX 7700
-> or newer, or on a Mac with Apple silicon. On any other computer they run on the CPU, about 10 to 20 times
-> slower, and the scan says so when it starts.
+> or newer, or on a Mac with Apple silicon. On any other computer they run on
+> the CPU, about 10 to 20 times slower, and the scan says so when it starts.
+> Intel Macs can't run them.
 
 The app finds which card you have and downloads the software for it the first
 time you scan (a few GB for an NVIDIA or AMD card, about 200 MB for the CPU or a Mac, so that

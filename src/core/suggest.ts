@@ -7,7 +7,7 @@ import { listFolders, listPhotos } from "./catalog.ts";
 import { burstJoins, getFlags, getLabels, getSuggestions, holdsNoWildlife, regionSpecies, speciesNames, saveRegion, setBurstGuess, setDetection } from "./labels.ts";
 import { fetchSpecies } from "./inat.ts";
 import type { Guess, NotBird, RegionSpecies } from "./labels.ts";
-import { workerEnv, workerExtra, workerGpu } from "./gpu.ts";
+import { workerEnv, workerExtra, workerGpu, workerUnsupported } from "./gpu.ts";
 import { canDecode, decodedFor, previewSource } from "./previews.ts";
 
 /**
@@ -345,6 +345,11 @@ async function runQueue(options: StartOptions): Promise<void> {
   const [cmd, args] = options.command ?? workerCommand("bird-worker");
   if (!options.command && !fs.existsSync(path.join(WORKER_DIR, "pyproject.toml"))) {
     finish(`The worker isn't at ${WORKER_DIR}.`);
+    return;
+  }
+  const unsupported = options.command ? null : workerUnsupported();
+  if (unsupported) {
+    finish(unsupported);
     return;
   }
   background = false;
