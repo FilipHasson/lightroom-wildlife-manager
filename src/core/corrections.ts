@@ -12,6 +12,7 @@ import { listPhotosUnder } from "./catalog.ts";
 import type { Photo } from "./catalog.ts";
 import { groupBursts } from "./bursts.ts";
 import { sameSpecies } from "./evidence.ts";
+import { keyName } from "./keywords.ts";
 import {
   addReplaced,
   allObservations,
@@ -27,7 +28,19 @@ import {
 import type { Label } from "./labels.ts";
 import { lwmId, lwmNote } from "./lwm-id.ts";
 
-const SPECIES_RANKS = new Set(["species", "subspecies", "variety", "hybrid"]);
+// iNaturalist's ranks at or below a species; a hybrid (Greylag × Swan Goose) is one too.
+const SPECIES_RANKS = new Set(["species", "subspecies", "variety", "form", "hybrid", "infrahybrid"]);
+
+/**
+ * The same name, give or take spelling ("Longjawed Orb Weavers", "Long-jawed Orbweavers"), but
+ * not just the end of it: "Swan Goose" isn't "Domestic Greylag × Domestic Swan Goose", and
+ * "Glaucous Gull" isn't the genus "Gull".
+ */
+function sameName(a: string, b: string): boolean {
+  return sameSpecies(a, b) && keyName(a).split(" ").length === keyName(b).split(" ").length;
+}
+
+const isHybrid = (o: { taxon: string; rank: string }) => o.rank.includes("hybrid") || o.taxon.includes("×");
 
 export interface Correction {
   observation: { id: number; user: string; taxon: string; common: string; rank: string; quality: string; day: string | null };
@@ -44,9 +57,11 @@ export interface Correction {
 }
 
 /** Is this observation's taxon the same as a name you labelled? */
-function agrees(name: string, o: { taxon: string; common: string }, sci: Map<string, string>): boolean {
-  if (o.common && sameSpecies(name, o.common)) return true;
+function agrees(name: string, o: { taxon: string; common: string; rank: string }, sci: Map<string, string>): boolean {
   const s = sci.get(name.toLowerCase());
+  // A hybrid only agrees with the hybrid itself, never with one of its parents.
+  if (isHybrid(o)) return (!!o.common && sameName(name, o.common)) || s === o.taxon;
+  if (o.common && sameSpecies(name, o.common)) return true;
   return !!s && (s === o.taxon || s.startsWith(`${o.taxon} `) || o.taxon.startsWith(`${s} `));
 }
 
@@ -86,6 +101,8 @@ export function findCorrections(catalog: string, gapSeconds: number, photos: Pho
     const names = [label.species, ...label.also];
     const atSpecies = atSpeciesRank(o);
     if (atSpecies && names.some((n) => agrees(n, o, sci))) continue;
+    // A family or genus you labelled by its own name (Long-jawed Orbweavers): it agrees.
+    if (!atSpecies && o.common && names.some((n) => sameName(n, o.common))) continue;
     // A genus or above: does it hold what you said? (Larus holds California Gull.)
     const within = !atSpecies && fits(label, o);
     const key = `${o.id}|${p.global}`;

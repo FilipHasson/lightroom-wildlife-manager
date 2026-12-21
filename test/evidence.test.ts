@@ -372,3 +372,41 @@ test("corrections: an observation now saying another species than your label, ac
     setLabels(["IMG-4", "IMG-5"], "", "you");
   }
 });
+
+test("corrections: a family named as you named it agrees; a hybrid is another species, not one of its parents", async () => {
+  const { findCorrections } = await import("../src/core/corrections.ts");
+  const { setLabels } = await import("../src/core/labels.ts");
+  setLabels(["IMG-4"], "Longjawed Orb Weavers", "you");
+  setLabels(["IMG-5"], "Swan Goose", "you");
+  setLabels(["IMG-6"], "Glaucous Gull", "you");
+  saveObservations("corr", [
+    { id: 70, time: null, day: null, taxon: "Tetragnathidae", common: "Long-jawed Orbweavers", rank: "family", iconic: "Arachnida", quality: "needs_id", lwm: [lwmId("IMG-4")] },
+    {
+      id: 71,
+      time: null,
+      day: null,
+      taxon: "Anser anser domesticus × cygnoides domesticus",
+      common: "Domestic Greylag × Domestic Swan Goose",
+      rank: "infrahybrid",
+      iconic: "Aves",
+      quality: "needs_id",
+      lwm: [lwmId("IMG-5")],
+    },
+    // A genus whose name ends like your label's: still only "Only to genus", not agreement.
+    { id: 72, time: null, day: null, taxon: "Larus", common: "Gull", rank: "genus", iconic: "Aves", quality: "needs_id", lwm: [lwmId("IMG-6")] },
+  ]);
+  try {
+    const found = findCorrections(fx.catalog, 1).corrections;
+    assert.deepEqual(
+      found.map((c) => [c.observation.id, c.kind, c.name]),
+      [
+        [71, "species", "Domestic Greylag × Domestic Swan Goose"],
+        [72, "broader", "Gull"],
+      ],
+    );
+  } finally {
+    saveObservations("corr", []);
+    setLabels(["IMG-6"], "Great Blue Heron", "you");
+    setLabels(["IMG-4", "IMG-5"], "", "you");
+  }
+});
